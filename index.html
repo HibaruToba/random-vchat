@@ -230,7 +230,7 @@
 
       <div class="field">
         <label for="inputName">名前（ニックネーム）</label>
-        <input id="inputName" type="text" maxlength="20" placeholder="例：しょうご" />
+        <input id="inputName" type="text" maxlength="20" placeholder="例：たろう" />
       </div>
 
       <div class="field">
@@ -405,7 +405,6 @@
 
       conn.on("open", () => {
         setChatEnabled(true);
-        // 接続できたらお互いのプロフィールを自動送信
         conn.send({ type: "profile", profile: myProfile });
       });
 
