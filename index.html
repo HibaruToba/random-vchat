@@ -136,8 +136,9 @@
   </div>
 
   <script>
-    const SUPABASE_URL = 'https://flhwsklsrcqwedlyvtjo.supabase.co'; //[cite: 1]
-    const SUPABASE_KEY = 'sb_publishable_GflRzr71A2M66Q7_3UR1pw_-TMvMwUC'; //[cite: 1]
+    // ★ ここだけ新プロジェクト（dgkherwpcdnhjwnraoss）に合わせて変更済み
+    const SUPABASE_URL = 'https://dgkherwpcdnhjwnraoss.supabase.co';
+    const SUPABASE_KEY = 'ここに新しいプロジェクトのAPIキーを貼る';
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     const STORAGE_USER_KEY = 'fake_dating_my_profile_v1';
@@ -215,12 +216,12 @@
       let avatarUrl = me?.avatar_url || null;
 
       const file = document.getElementById('avatarInput').files?.[0];
-      if (file) {
+      if (file && avatarUrl) {
         const path = `avatars/${id}_${Date.now()}.jpg`;
         const blob = await (await fetch(avatarUrl)).blob();
-        const { error } = await sb.storage.from('media').upload(path, blob, { contentType: 'image/jpeg', upsert: true }); //[cite: 1]
+        const { error } = await sb.storage.from('media').upload(path, blob, { contentType: 'image/jpeg', upsert: true });
         if (!error) {
-          avatarUrl = sb.storage.from('media').getPublicUrl(path).data.publicUrl; //[cite: 1]
+          avatarUrl = sb.storage.from('media').getPublicUrl(path).data.publicUrl;
         }
       }
 
@@ -228,7 +229,7 @@
       localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(me));
       updateHeader();
 
-      await sb.from('fake_dating_profiles').upsert({
+      const { error: upsertErr } = await sb.from('fake_dating_profiles').upsert({
         id: me.id,
         name: me.name,
         gender: me.gender,
@@ -236,6 +237,11 @@
         avatar_url: me.avatar_url,
         updated_at: new Date().toISOString()
       });
+
+      if (upsertErr) {
+        alert('プロフィール保存エラー: ' + upsertErr.message);
+        return;
+      }
 
       subscribeSwipes();
       await refreshMatches();
