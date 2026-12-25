@@ -3,559 +3,491 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>だれかとビデオチャット</title>
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: #0f1115;
-      color: #f1f5f9;
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-    .app {
-      width: 100%;
-      max-width: 960px;
-      background: #171a21;
-      border: 1px solid #262b36;
-      border-radius: 16px;
-      overflow: hidden;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
-    }
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 14px 20px;
-      border-bottom: 1px solid #262b36;
-    }
-    header h1 { font-size: 1.05rem; letter-spacing: 0.04em; }
-    .status {
-      font-size: 0.82rem;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: #232834;
-      color: #94a3b8;
-    }
-    .status.live { background: #064e3b; color: #6ee7b7; }
-    .status.wait { background: #451a03; color: #fcd34d; }
-
-    /* ホーム画面 */
-    #homeScreen {
-      padding: 28px 24px 32px;
-      max-width: 440px;
-      margin: 0 auto;
-    }
-    #homeScreen h2 {
-      font-size: 1.25rem;
-      margin-bottom: 6px;
-      text-align: center;
-    }
-    .sub-desc {
-      text-align: center;
-      color: #94a3b8;
-      font-size: 0.88rem;
-      margin-bottom: 22px;
-    }
-    .field {
-      margin-bottom: 14px;
-    }
-    .field label {
-      display: block;
-      font-size: 0.85rem;
-      color: #cbd5e1;
-      margin-bottom: 6px;
-    }
-    .field input, .field select {
-      width: 100%;
-      background: #0b0d11;
-      border: 1px solid #2f3644;
-      color: #f1f5f9;
-      padding: 11px 12px;
-      border-radius: 10px;
-      font-size: 0.95rem;
-    }
-    .btn-block {
-      width: 100%;
-      margin-top: 8px;
-      padding: 12px;
-      font-size: 1rem;
-    }
-
-    /* 通話画面 */
-    #callScreen { display: none; }
-
-    .videos {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      padding: 12px;
-      background: #0b0d11;
-    }
-    @media (max-width: 640px) {
-      .videos { grid-template-columns: 1fr; }
-    }
-    .video-box {
-      position: relative;
-      aspect-ratio: 4 / 3;
-      background: #11141a;
-      border-radius: 12px;
-      overflow: hidden;
-      border: 1px solid #262b36;
-    }
-    video {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      background: #000;
-    }
-    #localVideo { transform: scaleX(-1); }
-    .profile-badge {
-      position: absolute;
-      left: 10px;
-      bottom: 10px;
-      background: rgba(0, 0, 0, 0.7);
-      backdrop-filter: blur(4px);
-      padding: 5px 10px;
-      border-radius: 8px;
-      font-size: 0.82rem;
-      line-height: 1.3;
-    }
-    .profile-badge .name { font-weight: 700; color: #fff; }
-    .profile-badge .meta { color: #cbd5e1; font-size: 0.75rem; margin-left: 6px; }
-    .overlay {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #94a3b8;
-      font-size: 0.9rem;
-      pointer-events: none;
-      text-align: center;
-      padding: 12px;
-    }
-
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      justify-content: center;
-      padding: 12px 16px;
-      border-top: 1px solid #262b36;
-    }
-    button {
-      border: none;
-      border-radius: 10px;
-      padding: 10px 16px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: transform 0.08s ease, opacity 0.15s ease;
-    }
-    button:active { transform: scale(0.97); }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-primary { background: #3b82f6; color: #fff; }
-    .btn-skip { background: #f59e0b; color: #111; }
-    .btn-danger { background: #ef4444; color: #fff; }
-    .btn-sub { background: #262b36; color: #e2e8f0; }
-
-    .connect-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      padding: 10px 16px;
-      border-top: 1px solid #262b36;
-      background: #13161c;
-      font-size: 0.85rem;
-      align-items: center;
-    }
-    .connect-bar input {
-      flex: 1;
-      min-width: 140px;
-      background: #0b0d11;
-      border: 1px solid #2f3644;
-      color: #f1f5f9;
-      padding: 8px 10px;
-      border-radius: 8px;
-      font-size: 0.85rem;
-    }
-
-    .chat {
-      border-top: 1px solid #262b36;
-      padding: 12px 16px;
-      background: #13161c;
-    }
-    .chat-log {
-      height: 120px;
-      overflow-y: auto;
-      font-size: 0.88rem;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      margin-bottom: 10px;
-      padding-right: 4px;
-    }
-    .msg { padding: 6px 10px; border-radius: 8px; max-width: 85%; line-height: 1.4; }
-    .msg.me { align-self: flex-end; background: #2563eb; color: #fff; }
-    .msg.peer { align-self: flex-start; background: #262b36; color: #e2e8f0; }
-    .msg.sys { align-self: center; color: #94a3b8; font-size: 0.78rem; }
-    .chat-form { display: flex; gap: 8px; }
-    .chat-form input {
-      flex: 1;
-      background: #0b0d11;
-      border: 1px solid #2f3644;
-      color: #f1f5f9;
-      padding: 9px 12px;
-      border-radius: 8px;
-      font-size: 0.9rem;
-    }
-  </style>
+  <title>ニセマッチ - ネタ系ランダムマッチング＆DM</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
-<body>
-  <div class="app">
-    <header>
-      <h1>だれかとビデオチャット</h1>
-      <span id="statusBadge" class="status">待機中</span>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen flex justify-center">
+  <div class="w-full max-w-md min-h-screen bg-zinc-900 border-x border-zinc-800 flex flex-col">
+    <!-- ヘッダー -->
+    <header class="sticky top-0 z-20 bg-zinc-900/90 backdrop-blur border-b border-zinc-800 px-4 py-3 flex items-center justify-between">
+      <div>
+        <h1 class="font-bold text-base tracking-wide text-pink-400">ニセマッチ <span class="text-[11px] font-normal text-zinc-400">ネタ・なりきりOK</span></h1>
+        <p id="myBadge" class="text-[11px] text-zinc-400">未登録</p>
+      </div>
+      <div class="flex gap-1.5 text-xs">
+        <button onclick="showScreen('profile')" id="navProfile" class="px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700">プロフ</button>
+        <button onclick="showScreen('match')" id="navMatch" class="px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700">探す</button>
+        <button onclick="showScreen('matches')" id="navMatches" class="px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 relative">
+          マッチ<span id="matchCount" class="ml-1 text-pink-400 font-bold">0</span>
+        </button>
+      </div>
     </header>
 
-    <!-- ホーム画面 -->
-    <section id="homeScreen">
-      <h2>プロフィールを入力</h2>
-      <p class="sub-desc">通話中にお互いの名前・性別・年齢が表示されます</p>
-
-      <div class="field">
-        <label for="inputName">名前（ニックネーム）</label>
-        <input id="inputName" type="text" maxlength="20" placeholder="例：たろう" />
+    <!-- 1. プロフィール設定画面 -->
+    <section id="screenProfile" class="p-5 space-y-4">
+      <div class="rounded-xl bg-amber-950/50 border border-amber-800/60 p-3 text-xs text-amber-200">
+        ジョーク・なりきり前提です。名前・性別・年齢はニセモノでOK。本名・住所・SNS ID・顔バレ写真は入れないでください。
       </div>
 
-      <div class="field">
-        <label for="inputGender">性別</label>
-        <select id="inputGender">
-          <option value="男性">男性</option>
-          <option value="女性">女性</option>
-          <option value="その他・非公開">その他・非公開</option>
-        </select>
+      <div class="flex items-center gap-4">
+        <div id="avatarPreview" class="w-20 h-20 rounded-full bg-zinc-800 border border-zinc-700 overflow-hidden flex items-center justify-center text-2xl shrink-0">
+          🎭
+        </div>
+        <div class="space-y-1.5">
+          <label class="inline-block cursor-pointer bg-zinc-800 hover:bg-zinc-700 text-xs px-3 py-2 rounded-lg font-semibold">
+            プロフィール写真を選ぶ
+            <input id="avatarInput" type="file" accept="image/*" class="hidden" onchange="onAvatarChange(event)" />
+          </label>
+          <p class="text-[11px] text-zinc-400">自動で縮小して保存します</p>
+        </div>
       </div>
 
-      <div class="field">
-        <label for="inputAge">年齢</label>
-        <input id="inputAge" type="number" min="13" max="100" placeholder="例：22" />
+      <div class="space-y-1">
+        <label class="text-xs text-zinc-300">ニックネーム（ニセモノOK）</label>
+        <input id="inputName" type="text" maxlength="20" placeholder="例：魔王スライム" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2.5 text-sm" />
       </div>
 
-      <button id="btnEnter" class="btn-primary btn-block">はじめる（カメラ許可）</button>
+      <div class="grid grid-cols-2 gap-3">
+        <div class="space-y-1">
+          <label class="text-xs text-zinc-300">性別（ニセモノOK）</label>
+          <select id="inputGender" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2.5 text-sm">
+            <option value="男性">男性</option>
+            <option value="女性">女性</option>
+            <option value="宇宙人">宇宙人</option>
+            <option value="その他・非公開">その他・非公開</option>
+          </select>
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-zinc-300">年齢（ニセモノOK）</label>
+          <input id="inputAge" type="text" maxlength="10" placeholder="例：999 / 22" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2.5 text-sm" />
+        </div>
+      </div>
+
+      <button onclick="saveProfileAndStart()" id="btnSaveProfile" class="w-full bg-pink-500 hover:bg-pink-400 text-zinc-950 font-bold py-3 rounded-xl text-sm">
+        保存してランダムマッチングへ
+      </button>
     </section>
 
-    <!-- 通話画面 -->
-    <section id="callScreen">
-      <div class="videos">
-        <div class="video-box">
-          <video id="remoteVideo" autoplay playsinline></video>
-          <div id="remoteOverlay" class="overlay">相手を待っています…</div>
-          <div id="remoteBadge" class="profile-badge">
-            <span class="name">相手</span>
-            <span class="meta">未接続</span>
-          </div>
+    <!-- 2. ランダムマッチングカード画面 -->
+    <section id="screenMatch" class="hidden p-5 flex-1 flex flex-col justify-between gap-4">
+      <div id="candidateCard" class="rounded-2xl bg-zinc-950 border border-zinc-800 overflow-hidden flex-1 flex flex-col">
+        <div class="aspect-square bg-zinc-800 flex items-center justify-center overflow-hidden">
+          <img id="candAvatar" class="hidden w-full h-full object-cover" alt="相手アイコン" />
+          <span id="candFallback" class="text-6xl">👤</span>
         </div>
-        <div class="video-box">
-          <video id="localVideo" autoplay muted playsinline></video>
-          <div id="localOverlay" class="overlay" style="display:none;">カメラOFF</div>
-          <div id="localBadge" class="profile-badge">
-            <span class="name">あなた</span>
-            <span class="meta"></span>
+        <div class="p-4 space-y-1">
+          <div class="flex items-baseline gap-2">
+            <h2 id="candName" class="text-xl font-bold">相手を探しています...</h2>
+            <span id="candMeta" class="text-xs text-zinc-400"></span>
           </div>
+          <p id="candStatus" class="text-xs text-zinc-500">お互いに「♡ いいね」でDMが解放されます</p>
         </div>
       </div>
 
-      <div class="controls">
-        <button id="btnCam" class="btn-sub">カメラ OFF</button>
-        <button id="btnMic" class="btn-sub">マイク OFF</button>
-        <button id="btnNext" class="btn-skip" disabled>次へ（切断）</button>
-        <button id="btnStop" class="btn-danger">ホームに戻る</button>
+      <div class="grid grid-cols-2 gap-3">
+        <button onclick="sendSwipe('skip')" id="btnSkip" class="bg-zinc-800 hover:bg-zinc-700 font-bold py-3.5 rounded-xl text-sm disabled:opacity-40">
+          ✕ スキップ
+        </button>
+        <button onclick="sendSwipe('like')" id="btnLike" class="bg-pink-500 hover:bg-pink-400 text-zinc-950 font-bold py-3.5 rounded-xl text-sm disabled:opacity-40">
+          ♡ いいね
+        </button>
       </div>
+      <button onclick="loadNextCandidate()" class="text-xs text-zinc-400 hover:text-zinc-200 underline text-center">
+        別の相手を再抽選
+      </button>
+    </section>
 
-      <div class="connect-bar">
-        <span>あなたのID: <strong id="myId">発行中...</strong></span>
-        <button id="btnCopy" class="btn-sub" disabled>IDコピー</button>
-        <input id="peerIdInput" type="text" placeholder="相手のIDを貼って接続" />
-        <button id="btnCall" class="btn-primary" disabled>通話する</button>
-      </div>
+    <!-- 3. マッチ一覧画面 -->
+    <section id="screenMatches" class="hidden p-4 space-y-2 flex-1">
+      <h2 class="text-sm font-bold text-zinc-300 mb-2">相互OKになった相手（DM可能）</h2>
+      <div id="matchesList" class="space-y-2"></div>
+    </section>
 
-      <div class="chat">
-        <div id="chatLog" class="chat-log"></div>
-        <form id="chatForm" class="chat-form">
-          <input id="chatInput" type="text" placeholder="メッセージを入力..." disabled />
-          <button id="btnSend" type="submit" class="btn-sub" disabled>送信</button>
-        </form>
+    <!-- 4. DMトーク画面 -->
+    <section id="screenDm" class="hidden flex-1 flex flex-col">
+      <div class="px-4 py-2.5 border-b border-zinc-800 flex items-center justify-between bg-zinc-950">
+        <div class="flex items-center gap-2.5">
+          <button onclick="showScreen('matches')" class="text-xs bg-zinc-800 px-2.5 py-1 rounded-lg">← 戻る</button>
+          <div>
+            <p id="dmPartnerName" class="text-sm font-bold"></p>
+            <p id="dmPartnerMeta" class="text-[11px] text-zinc-400"></p>
+          </div>
+        </div>
       </div>
+      <div id="dmMessages" class="flex-1 overflow-y-auto p-4 space-y-2.5 max-h-[65vh]"></div>
+      <form onsubmit="sendDm(event)" class="p-3 border-t border-zinc-800 flex gap-2 bg-zinc-950">
+        <input id="dmInput" type="text" maxlength="500" placeholder="メッセージを入力..." class="flex-1 bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-sm" />
+        <button type="submit" class="bg-pink-500 hover:bg-pink-400 text-zinc-950 font-bold px-4 py-2 rounded-xl text-sm">送信</button>
+      </form>
     </section>
   </div>
 
+  <!-- マッチ成立モーダル -->
+  <div id="matchModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+    <div class="w-full max-w-xs rounded-2xl bg-zinc-900 border border-pink-500/50 p-5 text-center space-y-4">
+      <p class="text-xs uppercase tracking-widest text-pink-400 font-bold">MATCH!</p>
+      <h3 id="matchModalText" class="text-lg font-bold"></h3>
+      <div class="flex gap-2">
+        <button onclick="closeMatchModal()" class="flex-1 bg-zinc-800 py-2.5 rounded-xl text-xs font-bold">あとで</button>
+        <button id="btnOpenMatchedDm" class="flex-1 bg-pink-500 text-zinc-950 py-2.5 rounded-xl text-xs font-bold">DMを開く</button>
+      </div>
+    </div>
+  </div>
+
   <script>
-    const homeScreen = document.getElementById("homeScreen");
-    const callScreen = document.getElementById("callScreen");
-    const statusBadge = document.getElementById("statusBadge");
+    const SUPABASE_URL = 'https://flhwsklsrcqwedlyvtjo.supabase.co'; //[cite: 1]
+    const SUPABASE_KEY = 'sb_publishable_GflRzr71A2M66Q7_3UR1pw_-TMvMwUC'; //[cite: 1]
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    const inputName = document.getElementById("inputName");
-    const inputGender = document.getElementById("inputGender");
-    const inputAge = document.getElementById("inputAge");
-    const btnEnter = document.getElementById("btnEnter");
+    const STORAGE_USER_KEY = 'fake_dating_my_profile_v1';
+    let me = JSON.parse(localStorage.getItem(STORAGE_USER_KEY) || 'null');
+    let currentCandidate = null;
+    let matchedProfiles = [];
+    let activePartner = null;
+    let dmChannel = null;
+    let swipeChannel = null;
 
-    const remoteVideo = document.getElementById("remoteVideo");
-    const localVideo = document.getElementById("localVideo");
-    const remoteOverlay = document.getElementById("remoteOverlay");
-    const localOverlay = document.getElementById("localOverlay");
-    const remoteBadge = document.getElementById("remoteBadge");
-    const localBadge = document.getElementById("localBadge");
-
-    const btnCam = document.getElementById("btnCam");
-    const btnMic = document.getElementById("btnMic");
-    const btnNext = document.getElementById("btnNext");
-    const btnStop = document.getElementById("btnStop");
-    const btnCopy = document.getElementById("btnCopy");
-    const btnCall = document.getElementById("btnCall");
-    const myIdEl = document.getElementById("myId");
-    const peerIdInput = document.getElementById("peerIdInput");
-
-    const chatLog = document.getElementById("chatLog");
-    const chatForm = document.getElementById("chatForm");
-    const chatInput = document.getElementById("chatInput");
-    const btnSend = document.getElementById("btnSend");
-
-    let myProfile = { name: "", gender: "", age: "" };
-    let remoteProfile = { name: "相手", gender: "", age: "" };
-    let localStream = null;
-    let peer = null;
-    let currentCall = null;
-    let dataConn = null;
-    let camEnabled = true;
-    let micEnabled = true;
-
-    function setStatus(text, mode = "") {
-      statusBadge.textContent = text;
-      statusBadge.className = "status" + (mode ? " " + mode : "");
+    function makePairKey(a, b) {
+      return [a, b].sort().join('__');
     }
 
-    function renderBadge(el, profile, fallbackMeta = "") {
-      const nameEl = el.querySelector(".name");
-      const metaEl = el.querySelector(".meta");
-      nameEl.textContent = profile.name || "名無し";
-      const metaParts = [];
-      if (profile.gender) metaParts.push(profile.gender);
-      if (profile.age) metaParts.push(`${profile.age}歳`);
-      metaEl.textContent = metaParts.length ? metaParts.join(" / ") : fallbackMeta;
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
     }
 
-    function addMsg(text, type = "sys") {
-      const div = document.createElement("div");
-      div.className = "msg " + type;
-      div.textContent = text;
-      chatLog.appendChild(div);
-      chatLog.scrollTop = chatLog.scrollHeight;
-    }
-
-    function setChatEnabled(enabled) {
-      chatInput.disabled = !enabled;
-      btnSend.disabled = !enabled;
-    }
-
-    function closeCurrentSession() {
-      if (currentCall) { currentCall.close(); currentCall = null; }
-      if (dataConn) { dataConn.close(); dataConn = null; }
-      remoteVideo.srcObject = null;
-      remoteOverlay.style.display = "flex";
-      remoteOverlay.textContent = "相手を待っています…";
-      renderBadge(remoteBadge, { name: "相手", gender: "", age: "" }, "未接続");
-      setChatEnabled(false);
-      btnNext.disabled = true;
-      setStatus("接続待ち", "wait");
-    }
-
-    function setupCall(call) {
-      if (currentCall) currentCall.close();
-      currentCall = call;
-
-      call.on("stream", (remoteStream) => {
-        remoteVideo.srcObject = remoteStream;
-        remoteVideo.play().catch(() => {});
-        remoteOverlay.style.display = "none";
-        btnNext.disabled = false;
-        setStatus("通話中", "live");
-        addMsg("相手とつながりました！");
-      });
-
-      call.on("close", () => {
-        addMsg("通話が終了しました。");
-        closeCurrentSession();
-      });
-
-      call.on("error", (err) => {
-        addMsg("通話エラー: " + (err.type || err.message));
-        closeCurrentSession();
+    function resizeImage(file, maxSize = 240, quality = 0.78) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
       });
     }
 
-    function setupDataConn(conn) {
-      if (dataConn) dataConn.close();
-      dataConn = conn;
+    async function onAvatarChange(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const dataUrl = await resizeImage(file);
+      me = { ...(me || {}), avatar_url: dataUrl };
+      renderAvatarPreview(dataUrl);
+    }
 
-      conn.on("open", () => {
-        setChatEnabled(true);
-        conn.send({ type: "profile", profile: myProfile });
+    function renderAvatarPreview(url) {
+      const box = document.getElementById('avatarPreview');
+      box.innerHTML = url ? `<img src="${url}" class="w-full h-full object-cover" />` : '🎭';
+    }
+
+    function showScreen(name) {
+      ['profile', 'match', 'matches', 'dm'].forEach(s => {
+        document.getElementById('screen' + s[0].toUpperCase() + s.slice(1)).classList.toggle('hidden', s !== name);
       });
+      if (name === 'match') loadNextCandidate();
+      if (name === 'matches') refreshMatches();
+    }
 
-      conn.on("data", (data) => {
-        if (data && data.type === "profile" && data.profile) {
-          remoteProfile = data.profile;
-          renderBadge(remoteBadge, remoteProfile);
-          addMsg(`${remoteProfile.name}さん（${remoteProfile.gender} / ${remoteProfile.age}歳）が入室しました`);
-          return;
+    function updateHeader() {
+      const el = document.getElementById('myBadge');
+      if (!me?.id) {
+        el.textContent = '未登録';
+        return;
+      }
+      el.textContent = `${me.name}（${me.gender} / ${me.age}）`;
+    }
+
+    async function saveProfileAndStart() {
+      const name = document.getElementById('inputName').value.trim();
+      const gender = document.getElementById('inputGender').value;
+      const age = document.getElementById('inputAge').value.trim() || '不明';
+      if (!name) return alert('ニックネームを入力してください');
+
+      const id = me?.id || ('u_' + crypto.randomUUID().slice(0, 8));
+      let avatarUrl = me?.avatar_url || null;
+
+      const file = document.getElementById('avatarInput').files?.[0];
+      if (file) {
+        const path = `avatars/${id}_${Date.now()}.jpg`;
+        const blob = await (await fetch(avatarUrl)).blob();
+        const { error } = await sb.storage.from('media').upload(path, blob, { contentType: 'image/jpeg', upsert: true }); //[cite: 1]
+        if (!error) {
+          avatarUrl = sb.storage.from('media').getPublicUrl(path).data.publicUrl; //[cite: 1]
         }
-        if (data && data.type === "chat") {
-          addMsg(`${remoteProfile.name || "相手"}: ${data.text}`, "peer");
-          return;
-        }
-        addMsg(String(data), "peer");
+      }
+
+      me = { id, name, gender, age, avatar_url: avatarUrl };
+      localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(me));
+      updateHeader();
+
+      await sb.from('fake_dating_profiles').upsert({
+        id: me.id,
+        name: me.name,
+        gender: me.gender,
+        age: me.age,
+        avatar_url: me.avatar_url,
+        updated_at: new Date().toISOString()
       });
 
-      conn.on("close", () => {
-        setChatEnabled(false);
-      });
+      subscribeSwipes();
+      await refreshMatches();
+      showScreen('match');
     }
 
-    btnEnter.addEventListener("click", async () => {
-      const name = inputName.value.trim();
-      const gender = inputGender.value;
-      const age = inputAge.value.trim();
+    async function loadNextCandidate() {
+      if (!me?.id) return;
+      const { data: swiped } = await sb
+        .from('fake_dating_swipes')
+        .select('target_id')
+        .eq('actor_id', me.id);
 
-      if (!name || !age) {
-        alert("名前と年齢を入力してください。");
+      const excluded = new Set([me.id, ...(swiped || []).map(r => r.target_id)]);
+
+      const { data: profiles } = await sb
+        .from('fake_dating_profiles')
+        .select('*')
+        .limit(100);
+
+      const pool = (profiles || []).filter(p => !excluded.has(p.id));
+      currentCandidate = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+      renderCandidate();
+    }
+
+    function renderCandidate() {
+      const img = document.getElementById('candAvatar');
+      const fallback = document.getElementById('candFallback');
+      const nameEl = document.getElementById('candName');
+      const metaEl = document.getElementById('candMeta');
+      const statusEl = document.getElementById('candStatus');
+      const disabled = !currentCandidate;
+
+      document.getElementById('btnSkip').disabled = disabled;
+      document.getElementById('btnLike').disabled = disabled;
+
+      if (!currentCandidate) {
+        img.classList.add('hidden');
+        fallback.classList.remove('hidden');
+        nameEl.textContent = 'いま表示できる相手がいません';
+        metaEl.textContent = '';
+        statusEl.textContent = '別端末やシークレットウィンドウで別のニセプロフを作って試してください';
         return;
       }
 
-      myProfile = { name, gender, age };
+      nameEl.textContent = currentCandidate.name;
+      metaEl.textContent = `${currentCandidate.gender} / ${currentCandidate.age}`;
+      statusEl.textContent = 'お互いに「♡ いいね」でDM解放';
 
-      try {
-        localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-      } catch (e) {
-        alert("カメラ・マイクの許可が必要です。ブラウザの設定を確認してください。");
-        return;
+      if (currentCandidate.avatar_url) {
+        img.src = currentCandidate.avatar_url;
+        img.classList.remove('hidden');
+        fallback.classList.add('hidden');
+      } else {
+        img.classList.add('hidden');
+        fallback.classList.remove('hidden');
       }
+    }
 
-      localVideo.srcObject = localStream;
-      renderBadge(localBadge, myProfile);
-      renderBadge(remoteBadge, { name: "相手", gender: "", age: "" }, "未接続");
+    async function sendSwipe(action) {
+      if (!me?.id || !currentCandidate) return;
+      const target = currentCandidate;
 
-      homeScreen.style.display = "none";
-      callScreen.style.display = "block";
-      chatLog.innerHTML = "";
-      setStatus("ID発行中...", "wait");
+      await sb.from('fake_dating_swipes').upsert({
+        actor_id: me.id,
+        target_id: target.id,
+        action
+      }, { onConflict: 'actor_id,target_id' });
 
-      peer = new Peer({
-        config: {
-          iceServers: [
-            { urls: "stun:stun.l.google.com:19302" },
-            { urls: "stun:stun1.l.google.com:19302" },
-            { urls: "stun:stun2.l.google.com:19302" },
-            { urls: "stun:stun.cloudflare.com:3478" }
-          ]
+      if (action === 'like') {
+        const { data: reverse } = await sb
+          .from('fake_dating_swipes')
+          .select('id')
+          .eq('actor_id', target.id)
+          .eq('target_id', me.id)
+          .eq('action', 'like')
+          .maybeSingle();
+
+        if (reverse) {
+          await refreshMatches();
+          openMatchModal(target);
         }
-      });
+      }
+      await loadNextCandidate();
+    }
 
-      peer.on("open", (id) => {
-        myIdEl.textContent = id;
-        btnCopy.disabled = false;
-        btnCall.disabled = false;
-        setStatus("接続待ち", "wait");
-        addMsg("準備完了！自分のIDを相手に送るか、相手のIDを入力して「通話する」を押してください。");
-      });
+    function subscribeSwipes() {
+      if (swipeChannel) sb.removeChannel(swipeChannel);
+      swipeChannel = sb
+        .channel('fake-dating-swipes-' + me.id)
+        .on('postgres_changes', {
+          event: '*',
+          schema: 'public',
+          table: 'fake_dating_swipes',
+          filter: `actor_id=eq.${me.id}`
+        }, () => refreshMatches())
+        .on('postgres_changes', {
+          event: '*',
+          schema: 'public',
+          table: 'fake_dating_swipes',
+          filter: `target_id=eq.${me.id}`
+        }, () => refreshMatches())
+        .subscribe();
+    }
 
-      peer.on("call", (call) => {
-        addMsg("着信がありました。接続中...");
-        call.answer(localStream);
-        setupCall(call);
-      });
+    async function refreshMatches() {
+      if (!me?.id) return;
+      const { data: myLikes } = await sb
+        .from('fake_dating_swipes')
+        .select('target_id')
+        .eq('actor_id', me.id)
+        .eq('action', 'like');
 
-      peer.on("connection", (conn) => {
-        setupDataConn(conn);
-      });
-
-      peer.on("error", (err) => {
-        addMsg("接続エラー: " + err.type + "（別回線やWi-Fi切替も試してください）");
-      });
-    });
-
-    btnCall.addEventListener("click", () => {
-      const targetId = peerIdInput.value.trim();
-      if (!targetId || !peer || !localStream) return;
-      if (targetId === myIdEl.textContent) {
-        alert("自分のIDではなく、相手のIDを入力してください。");
+      const myLikeSet = new Set((myLikes || []).map(r => r.target_id));
+      if (!myLikeSet.size) {
+        matchedProfiles = [];
+        renderMatchesList();
         return;
       }
-      setStatus("接続中...", "wait");
-      addMsg("相手に接続しています...");
-      const conn = peer.connect(targetId, { reliable: true });
-      const call = peer.call(targetId, localStream);
-      setupDataConn(conn);
-      setupCall(call);
-    });
 
-    btnCopy.addEventListener("click", async () => {
-      const id = myIdEl.textContent;
-      if (!id || id === "発行中...") return;
-      await navigator.clipboard.writeText(id);
-      btnCopy.textContent = "コピー済み";
-      setTimeout(() => (btnCopy.textContent = "IDコピー"), 1500);
-    });
+      const { data: theirLikes } = await sb
+        .from('fake_dating_swipes')
+        .select('actor_id')
+        .eq('target_id', me.id)
+        .eq('action', 'like');
 
-    btnCam.addEventListener("click", () => {
-      if (!localStream) return;
-      camEnabled = !camEnabled;
-      localStream.getVideoTracks().forEach((t) => (t.enabled = camEnabled));
-      btnCam.textContent = camEnabled ? "カメラ OFF" : "カメラ ON";
-      localOverlay.style.display = camEnabled ? "none" : "flex";
-    });
+      const mutualIds = (theirLikes || [])
+        .map(r => r.actor_id)
+        .filter(id => myLikeSet.has(id));
 
-    btnMic.addEventListener("click", () => {
-      if (!localStream) return;
-      micEnabled = !micEnabled;
-      localStream.getAudioTracks().forEach((t) => (t.enabled = micEnabled));
-      btnMic.textContent = micEnabled ? "マイク OFF" : "マイク ON";
-    });
-
-    btnNext.addEventListener("click", () => {
-      addMsg("通話を切断しました。");
-      closeCurrentSession();
-    });
-
-    btnStop.addEventListener("click", () => {
-      closeCurrentSession();
-      if (peer) { peer.destroy(); peer = null; }
-      if (localStream) {
-        localStream.getTracks().forEach((t) => t.stop());
-        localStream = null;
+      if (!mutualIds.length) {
+        matchedProfiles = [];
+        renderMatchesList();
+        return;
       }
-      localVideo.srcObject = null;
-      myIdEl.textContent = "発行中...";
-      btnCopy.disabled = true;
-      btnCall.disabled = true;
-      callScreen.style.display = "none";
-      homeScreen.style.display = "block";
-      setStatus("待機中");
-    });
 
-    chatForm.addEventListener("submit", (e) => {
+      const { data: profiles } = await sb
+        .from('fake_dating_profiles')
+        .select('*')
+        .in('id', mutualIds);
+
+      matchedProfiles = profiles || [];
+      renderMatchesList();
+    }
+
+    function renderMatchesList() {
+      document.getElementById('matchCount').textContent = matchedProfiles.length;
+      const list = document.getElementById('matchesList');
+      if (!matchedProfiles.length) {
+        list.innerHTML = '<p class="text-xs text-zinc-500 py-6 text-center">まだ相互OKの相手はいません。</p>';
+        return;
+      }
+      list.innerHTML = matchedProfiles.map(p => `
+        <button onclick="openDm('${escapeHtml(p.id)}')" class="w-full flex items-center gap-3 p-3 rounded-xl bg-zinc-950 border border-zinc-800 hover:border-pink-500/60 text-left">
+          <div class="w-11 h-11 rounded-full bg-zinc-800 overflow-hidden flex items-center justify-center shrink-0">
+            ${p.avatar_url ? `<img src="${escapeHtml(p.avatar_url)}" class="w-full h-full object-cover" />` : '👤'}
+          </div>
+          <div class="min-w-0 flex-1">
+            <p class="font-bold text-sm truncate">${escapeHtml(p.name)}</p>
+            <p class="text-xs text-zinc-400">${escapeHtml(p.gender)} / ${escapeHtml(p.age)}</p>
+          </div>
+          <span class="text-xs text-pink-400 font-bold">DM →</span>
+        </button>
+      `).join('');
+    }
+
+    function openMatchModal(partner) {
+      document.getElementById('matchModalText').textContent = `${partner.name} とマッチしました！`;
+      document.getElementById('btnOpenMatchedDm').onclick = () => {
+        closeMatchModal();
+        openDm(partner.id);
+      };
+      document.getElementById('matchModal').classList.remove('hidden');
+    }
+
+    function closeMatchModal() {
+      document.getElementById('matchModal').classList.add('hidden');
+    }
+
+    async function openDm(partnerId) {
+      activePartner = matchedProfiles.find(p => p.id === partnerId);
+      if (!activePartner) return;
+
+      document.getElementById('dmPartnerName').textContent = activePartner.name;
+      document.getElementById('dmPartnerMeta').textContent = `${activePartner.gender} / ${activePartner.age}`;
+      showScreen('dm');
+
+      const pairKey = makePairKey(me.id, activePartner.id);
+      const { data: msgs } = await sb
+        .from('fake_dating_messages')
+        .select('*')
+        .eq('pair_key', pairKey)
+        .order('created_at', { ascending: true });
+
+      renderMessages(msgs || []);
+
+      if (dmChannel) sb.removeChannel(dmChannel);
+      dmChannel = sb
+        .channel('dm-' + pairKey)
+        .on('postgres_changes', {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'fake_dating_messages',
+          filter: `pair_key=eq.${pairKey}`
+        }, payload => appendMessage(payload.new))
+        .subscribe();
+    }
+
+    function renderMessages(msgs) {
+      const box = document.getElementById('dmMessages');
+      box.innerHTML = '';
+      msgs.forEach(appendMessage);
+    }
+
+    function appendMessage(m) {
+      const box = document.getElementById('dmMessages');
+      if (box.querySelector(`[data-mid="${m.id}"]`)) return;
+      const mine = m.sender_id === me.id;
+      const div = document.createElement('div');
+      div.dataset.mid = m.id;
+      div.className = `flex ${mine ? 'justify-end' : 'justify-start'}`;
+      div.innerHTML = `<div class="max-w-[78%] rounded-2xl px-3.5 py-2 text-sm ${mine ? 'bg-pink-500 text-zinc-950 font-medium' : 'bg-zinc-800 text-zinc-100'}">${escapeHtml(m.content)}</div>`;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function sendDm(e) {
       e.preventDefault();
-      const text = chatInput.value.trim();
-      if (!text || !dataConn || !dataConn.open) return;
-      dataConn.send({ type: "chat", text });
-      addMsg(text, "me");
-      chatInput.value = "";
-    });
+      if (!me?.id || !activePartner) return;
+      const input = document.getElementById('dmInput');
+      const content = input.value.trim();
+      if (!content) return;
+      input.value = '';
+
+      await sb.from('fake_dating_messages').insert({
+        pair_key: makePairKey(me.id, activePartner.id),
+        sender_id: me.id,
+        receiver_id: activePartner.id,
+        content
+      });
+    }
+
+    // 初期復元
+    if (me) {
+      document.getElementById('inputName').value = me.name || '';
+      document.getElementById('inputGender').value = me.gender || 'その他・非公開';
+      document.getElementById('inputAge').value = me.age || '';
+      renderAvatarPreview(me.avatar_url);
+      updateHeader();
+      subscribeSwipes();
+      refreshMatches();
+    }
   </script>
 </body>
 </html>
