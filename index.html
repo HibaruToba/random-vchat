@@ -13,7 +13,6 @@
       color: #f1f5f9;
       min-height: 100vh;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
       padding: 16px;
@@ -36,7 +35,7 @@
     }
     header h1 { font-size: 1.05rem; letter-spacing: 0.04em; }
     .status {
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       padding: 4px 10px;
       border-radius: 999px;
       background: #232834;
@@ -45,8 +44,52 @@
     .status.live { background: #064e3b; color: #6ee7b7; }
     .status.wait { background: #451a03; color: #fcd34d; }
 
+    /* ホーム画面 */
+    #homeScreen {
+      padding: 28px 24px 32px;
+      max-width: 440px;
+      margin: 0 auto;
+    }
+    #homeScreen h2 {
+      font-size: 1.25rem;
+      margin-bottom: 6px;
+      text-align: center;
+    }
+    .sub-desc {
+      text-align: center;
+      color: #94a3b8;
+      font-size: 0.88rem;
+      margin-bottom: 22px;
+    }
+    .field {
+      margin-bottom: 14px;
+    }
+    .field label {
+      display: block;
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+    }
+    .field input, .field select {
+      width: 100%;
+      background: #0b0d11;
+      border: 1px solid #2f3644;
+      color: #f1f5f9;
+      padding: 11px 12px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+    }
+    .btn-block {
+      width: 100%;
+      margin-top: 8px;
+      padding: 12px;
+      font-size: 1rem;
+    }
+
+    /* 通話画面 */
+    #callScreen { display: none; }
+
     .videos {
-      position: relative;
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
@@ -71,15 +114,19 @@
       background: #000;
     }
     #localVideo { transform: scaleX(-1); }
-    .label {
+    .profile-badge {
       position: absolute;
       left: 10px;
       bottom: 10px;
-      background: rgba(0, 0, 0, 0.65);
-      padding: 3px 9px;
-      border-radius: 6px;
-      font-size: 0.78rem;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(4px);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      line-height: 1.3;
     }
+    .profile-badge .name { font-weight: 700; color: #fff; }
+    .profile-badge .meta { color: #cbd5e1; font-size: 0.75rem; margin-left: 6px; }
     .overlay {
       position: absolute;
       inset: 0;
@@ -89,6 +136,8 @@
       color: #94a3b8;
       font-size: 0.9rem;
       pointer-events: none;
+      text-align: center;
+      padding: 12px;
     }
 
     .controls {
@@ -174,53 +223,95 @@
       <span id="statusBadge" class="status">待機中</span>
     </header>
 
-    <div class="videos">
-      <div class="video-box">
-        <video id="remoteVideo" autoplay playsinline></video>
-        <div id="remoteOverlay" class="overlay">相手を待っています…</div>
-        <span class="label">相手</span>
-      </div>
-      <div class="video-box">
-        <video id="localVideo" autoplay muted playsinline></video>
-        <div id="localOverlay" class="overlay">カメラ未起動</div>
-        <span class="label">あなた</span>
-      </div>
-    </div>
+    <!-- ホーム画面 -->
+    <section id="homeScreen">
+      <h2>プロフィールを入力</h2>
+      <p class="sub-desc">通話中にお互いの名前・性別・年齢が表示されます</p>
 
-    <div class="controls">
-      <button id="btnStart" class="btn-primary">カメラ開始 / 接続準備</button>
-      <button id="btnCam" class="btn-sub" disabled>カメラ OFF</button>
-      <button id="btnMic" class="btn-sub" disabled>マイク OFF</button>
-      <button id="btnNext" class="btn-skip" disabled>次へ（切断）</button>
-      <button id="btnStop" class="btn-danger" disabled>終了</button>
-    </div>
-
-    <div class="connect-bar">
-      <span>あなたのID: <strong id="myId">未取得</strong></span>
-      <button id="btnCopy" class="btn-sub" disabled>IDコピー</button>
-      <input id="peerIdInput" type="text" placeholder="相手のIDを貼って接続" />
-      <button id="btnCall" class="btn-primary" disabled>通話する</button>
-    </div>
-
-    <div class="chat">
-      <div id="chatLog" class="chat-log">
-        <div class="msg sys">「カメラ開始 / 接続準備」を押すと、あなたのIDが発行されます。</div>
+      <div class="field">
+        <label for="inputName">名前（ニックネーム）</label>
+        <input id="inputName" type="text" maxlength="20" placeholder="例：しょうご" />
       </div>
-      <form id="chatForm" class="chat-form">
-        <input id="chatInput" type="text" placeholder="メッセージを入力..." disabled />
-        <button id="btnSend" type="submit" class="btn-sub" disabled>送信</button>
-      </form>
-    </div>
+
+      <div class="field">
+        <label for="inputGender">性別</label>
+        <select id="inputGender">
+          <option value="男性">男性</option>
+          <option value="女性">女性</option>
+          <option value="その他・非公開">その他・非公開</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="inputAge">年齢</label>
+        <input id="inputAge" type="number" min="13" max="100" placeholder="例：22" />
+      </div>
+
+      <button id="btnEnter" class="btn-primary btn-block">はじめる（カメラ許可）</button>
+    </section>
+
+    <!-- 通話画面 -->
+    <section id="callScreen">
+      <div class="videos">
+        <div class="video-box">
+          <video id="remoteVideo" autoplay playsinline></video>
+          <div id="remoteOverlay" class="overlay">相手を待っています…</div>
+          <div id="remoteBadge" class="profile-badge">
+            <span class="name">相手</span>
+            <span class="meta">未接続</span>
+          </div>
+        </div>
+        <div class="video-box">
+          <video id="localVideo" autoplay muted playsinline></video>
+          <div id="localOverlay" class="overlay" style="display:none;">カメラOFF</div>
+          <div id="localBadge" class="profile-badge">
+            <span class="name">あなた</span>
+            <span class="meta"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button id="btnCam" class="btn-sub">カメラ OFF</button>
+        <button id="btnMic" class="btn-sub">マイク OFF</button>
+        <button id="btnNext" class="btn-skip" disabled>次へ（切断）</button>
+        <button id="btnStop" class="btn-danger">ホームに戻る</button>
+      </div>
+
+      <div class="connect-bar">
+        <span>あなたのID: <strong id="myId">発行中...</strong></span>
+        <button id="btnCopy" class="btn-sub" disabled>IDコピー</button>
+        <input id="peerIdInput" type="text" placeholder="相手のIDを貼って接続" />
+        <button id="btnCall" class="btn-primary" disabled>通話する</button>
+      </div>
+
+      <div class="chat">
+        <div id="chatLog" class="chat-log"></div>
+        <form id="chatForm" class="chat-form">
+          <input id="chatInput" type="text" placeholder="メッセージを入力..." disabled />
+          <button id="btnSend" type="submit" class="btn-sub" disabled>送信</button>
+        </form>
+      </div>
+    </section>
   </div>
 
   <script>
+    const homeScreen = document.getElementById("homeScreen");
+    const callScreen = document.getElementById("callScreen");
     const statusBadge = document.getElementById("statusBadge");
+
+    const inputName = document.getElementById("inputName");
+    const inputGender = document.getElementById("inputGender");
+    const inputAge = document.getElementById("inputAge");
+    const btnEnter = document.getElementById("btnEnter");
+
     const remoteVideo = document.getElementById("remoteVideo");
     const localVideo = document.getElementById("localVideo");
     const remoteOverlay = document.getElementById("remoteOverlay");
     const localOverlay = document.getElementById("localOverlay");
+    const remoteBadge = document.getElementById("remoteBadge");
+    const localBadge = document.getElementById("localBadge");
 
-    const btnStart = document.getElementById("btnStart");
     const btnCam = document.getElementById("btnCam");
     const btnMic = document.getElementById("btnMic");
     const btnNext = document.getElementById("btnNext");
@@ -235,6 +326,8 @@
     const chatInput = document.getElementById("chatInput");
     const btnSend = document.getElementById("btnSend");
 
+    let myProfile = { name: "", gender: "", age: "" };
+    let remoteProfile = { name: "相手", gender: "", age: "" };
     let localStream = null;
     let peer = null;
     let currentCall = null;
@@ -245,6 +338,16 @@
     function setStatus(text, mode = "") {
       statusBadge.textContent = text;
       statusBadge.className = "status" + (mode ? " " + mode : "");
+    }
+
+    function renderBadge(el, profile, fallbackMeta = "") {
+      const nameEl = el.querySelector(".name");
+      const metaEl = el.querySelector(".meta");
+      nameEl.textContent = profile.name || "名無し";
+      const metaParts = [];
+      if (profile.gender) metaParts.push(profile.gender);
+      if (profile.age) metaParts.push(`${profile.age}歳`);
+      metaEl.textContent = metaParts.length ? metaParts.join(" / ") : fallbackMeta;
     }
 
     function addMsg(text, type = "sys") {
@@ -266,6 +369,7 @@
       remoteVideo.srcObject = null;
       remoteOverlay.style.display = "flex";
       remoteOverlay.textContent = "相手を待っています…";
+      renderBadge(remoteBadge, { name: "相手", gender: "", age: "" }, "未接続");
       setChatEnabled(false);
       btnNext.disabled = true;
       setStatus("接続待ち", "wait");
@@ -277,6 +381,7 @@
 
       call.on("stream", (remoteStream) => {
         remoteVideo.srcObject = remoteStream;
+        remoteVideo.play().catch(() => {});
         remoteOverlay.style.display = "none";
         btnNext.disabled = false;
         setStatus("通話中", "live");
@@ -288,8 +393,8 @@
         closeCurrentSession();
       });
 
-      call.on("error", () => {
-        addMsg("通話エラーが発生しました。");
+      call.on("error", (err) => {
+        addMsg("通話エラー: " + (err.type || err.message));
         closeCurrentSession();
       });
     }
@@ -300,33 +405,66 @@
 
       conn.on("open", () => {
         setChatEnabled(true);
+        // 接続できたらお互いのプロフィールを自動送信
+        conn.send({ type: "profile", profile: myProfile });
       });
+
       conn.on("data", (data) => {
+        if (data && data.type === "profile" && data.profile) {
+          remoteProfile = data.profile;
+          renderBadge(remoteBadge, remoteProfile);
+          addMsg(`${remoteProfile.name}さん（${remoteProfile.gender} / ${remoteProfile.age}歳）が入室しました`);
+          return;
+        }
+        if (data && data.type === "chat") {
+          addMsg(`${remoteProfile.name || "相手"}: ${data.text}`, "peer");
+          return;
+        }
         addMsg(String(data), "peer");
       });
+
       conn.on("close", () => {
         setChatEnabled(false);
       });
     }
 
-    btnStart.addEventListener("click", async () => {
+    btnEnter.addEventListener("click", async () => {
+      const name = inputName.value.trim();
+      const gender = inputGender.value;
+      const age = inputAge.value.trim();
+
+      if (!name || !age) {
+        alert("名前と年齢を入力してください。");
+        return;
+      }
+
+      myProfile = { name, gender, age };
+
       try {
         localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-        localVideo.srcObject = localStream;
-        localOverlay.style.display = "none";
       } catch (e) {
         alert("カメラ・マイクの許可が必要です。ブラウザの設定を確認してください。");
         return;
       }
 
-      btnStart.disabled = true;
-      btnCam.disabled = false;
-      btnMic.disabled = false;
-      btnStop.disabled = false;
+      localVideo.srcObject = localStream;
+      renderBadge(localBadge, myProfile);
+      renderBadge(remoteBadge, { name: "相手", gender: "", age: "" }, "未接続");
+
+      homeScreen.style.display = "none";
+      callScreen.style.display = "block";
+      chatLog.innerHTML = "";
       setStatus("ID発行中...", "wait");
 
       peer = new Peer({
-        config: { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] }
+        config: {
+          iceServers: [
+            { urls: "stun:stun.l.google.com:19302" },
+            { urls: "stun:stun1.l.google.com:19302" },
+            { urls: "stun:stun2.l.google.com:19302" },
+            { urls: "stun:stun.cloudflare.com:3478" }
+          ]
+        }
       });
 
       peer.on("open", (id) => {
@@ -338,6 +476,7 @@
       });
 
       peer.on("call", (call) => {
+        addMsg("着信がありました。接続中...");
         call.answer(localStream);
         setupCall(call);
       });
@@ -347,23 +486,28 @@
       });
 
       peer.on("error", (err) => {
-        addMsg("エラー: " + err.type);
+        addMsg("接続エラー: " + err.type + "（別回線やWi-Fi切替も試してください）");
       });
     });
 
     btnCall.addEventListener("click", () => {
       const targetId = peerIdInput.value.trim();
       if (!targetId || !peer || !localStream) return;
+      if (targetId === myIdEl.textContent) {
+        alert("自分のIDではなく、相手のIDを入力してください。");
+        return;
+      }
       setStatus("接続中...", "wait");
+      addMsg("相手に接続しています...");
+      const conn = peer.connect(targetId, { reliable: true });
       const call = peer.call(targetId, localStream);
-      const conn = peer.connect(targetId);
-      setupCall(call);
       setupDataConn(conn);
+      setupCall(call);
     });
 
     btnCopy.addEventListener("click", async () => {
       const id = myIdEl.textContent;
-      if (!id || id === "未取得") return;
+      if (!id || id === "発行中...") return;
       await navigator.clipboard.writeText(id);
       btnCopy.textContent = "コピー済み";
       setTimeout(() => (btnCopy.textContent = "IDコピー"), 1500);
@@ -375,7 +519,6 @@
       localStream.getVideoTracks().forEach((t) => (t.enabled = camEnabled));
       btnCam.textContent = camEnabled ? "カメラ OFF" : "カメラ ON";
       localOverlay.style.display = camEnabled ? "none" : "flex";
-      localOverlay.textContent = "カメラOFF";
     });
 
     btnMic.addEventListener("click", () => {
@@ -398,24 +541,19 @@
         localStream = null;
       }
       localVideo.srcObject = null;
-      localOverlay.style.display = "flex";
-      localOverlay.textContent = "カメラ未起動";
-      myIdEl.textContent = "未取得";
-      btnStart.disabled = false;
-      btnCam.disabled = true;
-      btnMic.disabled = true;
-      btnStop.disabled = true;
+      myIdEl.textContent = "発行中...";
       btnCopy.disabled = true;
       btnCall.disabled = true;
+      callScreen.style.display = "none";
+      homeScreen.style.display = "block";
       setStatus("待機中");
-      addMsg("終了しました。");
     });
 
     chatForm.addEventListener("submit", (e) => {
       e.preventDefault();
       const text = chatInput.value.trim();
       if (!text || !dataConn || !dataConn.open) return;
-      dataConn.send(text);
+      dataConn.send({ type: "chat", text });
       addMsg(text, "me");
       chatInput.value = "";
     });
